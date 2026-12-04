@@ -2,10 +2,13 @@ import React from 'react';
 import { Award } from 'lucide-react';
 import { useEra, type EraId } from '../context/EraContext';
 import { usePip } from '../context/PipContext';
-import type { PipMood } from '../data/pipLines';
+import type {
+  PipFaceState,
+  PipInterviewExpression,
+  PipMood,
+} from '../data/pipLines';
 
-export type PipInterviewExpression = 'CONFIDENT' | 'NERVOUS' | 'PANICKING';
-export type PipFaceState = PipMood | PipInterviewExpression;
+export type { PipInterviewExpression, PipFaceState };
 
 interface PipMascotProps {
   variant?: 'panel' | 'compact' | 'inline';
@@ -16,7 +19,7 @@ interface PipMascotProps {
 function PipFaceSVG({ face, era }: { face: PipFaceState; era: EraId }) {
   const isHolo = era === '2077';
   const isGlossy = era === '2010';
-  const lidFill = isHolo ? '#0C4A6E' : '#1D4ED8';
+  const lidFill = isHolo ? '#0C4A6E' : era === 'now' ? '#1E4AD1' : '#1D4ED8';
 
   return (
     <svg
@@ -28,9 +31,9 @@ function PipFaceSVG({ face, era }: { face: PipFaceState; era: EraId }) {
     >
       <defs>
         <linearGradient id="pipGoldPip" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FDE68A" />
-          <stop offset="55%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#B45309" />
+          <stop offset="0%" stopColor={era === 'now' ? '#FFF3B0' : '#FDE68A'} />
+          <stop offset="55%" stopColor={era === 'now' ? '#FFD166' : '#F59E0B'} />
+          <stop offset="100%" stopColor={era === 'now' ? '#D99B26' : '#B45309'} />
         </linearGradient>
         <linearGradient id="pipGlossArc" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.62" />
@@ -114,6 +117,13 @@ function PipFaceSVG({ face, era }: { face: PipFaceState; era: EraId }) {
         <>
           <path d="M12.5 21.5 Q19 14.5 26 18.2" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
           <path d="M51.5 21.5 Q45 14.5 38 18.2" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+        </>
+      )}
+      {face === 'SMUG' && (
+        <>
+          {/* Left brow flat/cool; right brow noticeably raised & arched */}
+          <path d="M14 23.5 L26 22.5" stroke="#DBEAFE" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M37.5 18 Q44 12.5 51 17.5" stroke="#FFFFFF" strokeWidth="2.7" strokeLinecap="round" />
         </>
       )}
 
@@ -217,6 +227,20 @@ function PipFaceSVG({ face, era }: { face: PipFaceState; era: EraId }) {
         </>
       )}
 
+      {face === 'SMUG' && (
+        <>
+          <ellipse cx="21" cy="31.5" rx="5.2" ry="5.5" fill="#FFFFFF" />
+          <ellipse cx="43" cy="30.5" rx="5.2" ry="6" fill="#FFFFFF" />
+          {/* Half-lidded left eye & raised knowing right eye, side-glancing pupils */}
+          <path d="M15.4 25.8 H26.6 V30.4 H15.4 Z" fill={lidFill} />
+          <path d="M15.5 30.4 L26.5 29.4" stroke="#DBEAFE" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="22.8" cy="32.3" r="2.4" fill="#0B1821" />
+          <circle cx="44.8" cy="31.3" r="2.5" fill="#0B1821" />
+          <circle cx="21.9" cy="31.2" r="0.8" fill="#FFFFFF" />
+          <circle cx="43.8" cy="29.4" r="0.95" fill="#FFFFFF" />
+        </>
+      )}
+
       {/* Expressive Mouth */}
       {face === 'HAPPY' && (
         <path
@@ -293,6 +317,23 @@ function PipFaceSVG({ face, era }: { face: PipFaceState; era: EraId }) {
           strokeWidth="2.4"
           strokeLinecap="round"
         />
+      )}
+      {face === 'SMUG' && (
+        <>
+          {/* Distinct sideways grin */}
+          <path
+            d="M21.5 47.5 Q34 49.5 44.5 41.5"
+            stroke="#FFFFFF"
+            strokeWidth="2.7"
+            strokeLinecap="round"
+          />
+          <path
+            d="M42.5 39.8 Q45.5 41 45 43.8"
+            stroke="#DBEAFE"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </>
       )}
     </svg>
   );
@@ -432,6 +473,14 @@ function PipPixelSprite1999({
             <rect x="14" y="7" width="3" height="1" fill="#DBEAFE" />
           </>
         )}
+        {mood === 'SMUG' && (
+          <>
+            {/* 1999 pixel SMUG: flat left brow, raised arched right brow */}
+            <rect x="7" y="8" width="3" height="1" fill="#DBEAFE" />
+            <rect x="14" y="6" width="2" height="1" fill="#FFFFFF" />
+            <rect x="16" y="5" width="2" height="1" fill="#FFFFFF" />
+          </>
+        )}
 
         {/* Pixel Eyes */}
         {mood === 'BORED' ? (
@@ -442,6 +491,13 @@ function PipPixelSprite1999({
             <rect x="14" y="9" width="3" height="2" fill="#FFFFFF" />
             <rect x="8" y="10" width="1" height="1" fill="#0F172A" />
             <rect x="15" y="10" width="1" height="1" fill="#0F172A" />
+          </>
+        ) : mood === 'SMUG' ? (
+          <>
+            <rect x="7" y="9" width="3" height="2" fill="#FFFFFF" />
+            <rect x="14" y="8" width="3" height="3" fill="#FFFFFF" />
+            <rect x="9" y="9" width="1" height="2" fill="#0F172A" />
+            <rect x="16" y="9" width="1" height="2" fill="#0F172A" />
           </>
         ) : mood === 'ANNOYED' ? (
           <>
@@ -485,6 +541,14 @@ function PipPixelSprite1999({
             <rect x="8" y="13" width="1" height="1" fill="#FFFFFF" />
             <rect x="9" y="14" width="6" height="1" fill="#FFFFFF" />
             <rect x="15" y="13" width="1" height="1" fill="#FFFFFF" />
+          </>
+        )}
+        {mood === 'SMUG' && (
+          <>
+            {/* Sideways pixel grin */}
+            <rect x="8" y="14" width="5" height="1" fill="#FFFFFF" />
+            <rect x="13" y="13" width="2" height="1" fill="#FFFFFF" />
+            <rect x="15" y="12" width="1" height="1" fill="#FFFFFF" />
           </>
         )}
         {mood === 'MISSED_YOU' && (
@@ -598,29 +662,30 @@ export function PipCharacter({
     NERVOUS: 'rotateX(-4deg) rotateY(26deg) rotateZ(-5deg) translateY(1px)',
     PANICKING: 'rotateX(14deg) rotateY(-14deg) rotateZ(7deg) translateY(2px)',
     SCARED: 'rotateX(6deg) rotateY(-10deg) rotateZ(-3deg) translateY(2px)',
+    SMUG: 'rotateX(13deg) rotateY(22deg) rotateZ(-5deg) translateY(-1px)',
   };
 
   const frontClass = isHolo
-    ? 'pip-face absolute inset-0 rounded-[6px] border-2 border-cyan-300/85 bg-gradient-to-br from-blue-500/45 via-cyan-600/35 to-blue-900/55 shadow-[0_0_12px_rgba(34,211,238,0.35)] overflow-hidden'
+    ? 'pip-face absolute inset-0 rounded-[6px] border-2 border-cyan-300/85 bg-gradient-to-br from-cyan-500/45 via-violet-600/35 to-fuchsia-900/55 shadow-[0_0_14px_rgba(34,211,238,0.4)] overflow-hidden'
     : isGlossy
       ? 'pip-face absolute inset-0 rounded-[12px] border-2 border-white/80 bg-gradient-to-br from-[#60A5FA] via-[#2563EB] to-[#1E40AF] shadow-[inset_0_3px_6px_rgba(255,255,255,0.55),0_4px_10px_rgba(30,64,175,0.35)] overflow-hidden'
-      : 'pip-face absolute inset-0 rounded-[10px] border-2 border-blue-300/75 bg-gradient-to-br from-[#3B82F6] via-[#2563EB] to-[#1D4ED8] shadow-inner overflow-hidden';
+      : 'pip-face absolute inset-0 rounded-[10px] border-2 border-blue-300/75 bg-gradient-to-br from-[#3B77F6] via-[#245CE8] to-[#1A43B5] shadow-inner overflow-hidden';
 
   const topClass = isHolo
     ? 'pip-face absolute inset-0 rounded-[6px] border border-cyan-300/75 bg-cyan-400/25'
     : isGlossy
       ? 'pip-face absolute inset-0 rounded-[12px] border border-white/75 bg-gradient-to-br from-[#93C5FD] to-[#3B82F6]'
-      : 'pip-face absolute inset-0 rounded-[10px] border border-blue-200/50 bg-gradient-to-br from-[#60A5FA] to-[#3B82F6]';
+      : 'pip-face absolute inset-0 rounded-[10px] border border-blue-200/50 bg-gradient-to-br from-[#5B8EFF] to-[#245CE8]';
 
   const rightClass = isHolo
-    ? 'pip-face absolute inset-0 rounded-[6px] border border-cyan-400/60 bg-blue-800/35'
+    ? 'pip-face absolute inset-0 rounded-[6px] border border-fuchsia-400/60 bg-violet-900/40'
     : isGlossy
       ? 'pip-face absolute inset-0 rounded-[12px] border border-blue-200/50 bg-gradient-to-b from-[#2563EB] to-[#1E3A8A]'
-      : 'pip-face absolute inset-0 rounded-[10px] border border-blue-400/35 bg-gradient-to-b from-[#1D4ED8] to-[#1E3A8A]';
+      : 'pip-face absolute inset-0 rounded-[10px] border border-blue-400/35 bg-gradient-to-b from-[#1E4AD1] to-[#173594]';
 
   const leftClass = isHolo
-    ? 'pip-face absolute inset-0 rounded-[6px] border border-cyan-300/70 bg-blue-600/30'
-    : 'pip-face absolute inset-0 rounded-[10px] border border-blue-300/45 bg-gradient-to-b from-[#2563EB] to-[#1E40AF]';
+    ? 'pip-face absolute inset-0 rounded-[6px] border border-cyan-300/70 bg-violet-700/30'
+    : 'pip-face absolute inset-0 rounded-[10px] border border-blue-300/45 bg-gradient-to-b from-[#245CE8] to-[#1A3FA8]';
 
   const gloveFill = isHolo ? 'rgba(224, 242, 254, 0.72)' : '#FFFFFF';
   const gloveStroke = isHolo ? '#22D3EE' : '#0B1821';
@@ -760,9 +825,9 @@ export function PipCharacter({
   );
 }
 
-export function getMoodTextClass(mood: PipMood, era: EraId): string {
+export function getMoodTextClass(mood: PipFaceState, era: EraId): string {
   if (era === '2010') {
-    const lightMap: Record<PipMood, string> = {
+    const lightMap: Record<PipFaceState, string> = {
       HAPPY: 'text-blue-700',
       BORED: 'text-slate-600',
       MISSED_YOU: 'text-amber-700',
@@ -770,11 +835,15 @@ export function getMoodTextClass(mood: PipMood, era: EraId): string {
       NEUTRAL: 'text-slate-700',
       SAD: 'text-indigo-700',
       SCARED: 'text-rose-700',
+      SMUG: 'text-amber-700',
+      CONFIDENT: 'text-blue-700',
+      NERVOUS: 'text-amber-700',
+      PANICKING: 'text-rose-700',
     };
     return lightMap[mood];
   }
   if (era === '2077') {
-    const holoMap: Record<PipMood, string> = {
+    const holoMap: Record<PipFaceState, string> = {
       HAPPY: 'text-cyan-300',
       BORED: 'text-slate-400',
       MISSED_YOU: 'text-amber-300',
@@ -782,10 +851,14 @@ export function getMoodTextClass(mood: PipMood, era: EraId): string {
       NEUTRAL: 'text-cyan-200',
       SAD: 'text-sky-300',
       SCARED: 'text-amber-300',
+      SMUG: 'text-fuchsia-300',
+      CONFIDENT: 'text-cyan-300',
+      NERVOUS: 'text-amber-300',
+      PANICKING: 'text-rose-300',
     };
     return holoMap[mood];
   }
-  const darkMap: Record<PipMood, string> = {
+  const darkMap: Record<PipFaceState, string> = {
     HAPPY: 'text-blue-300',
     BORED: 'text-slate-300',
     MISSED_YOU: 'text-amber-300',
@@ -793,6 +866,10 @@ export function getMoodTextClass(mood: PipMood, era: EraId): string {
     NEUTRAL: 'text-slate-200',
     SAD: 'text-sky-300',
     SCARED: 'text-amber-300',
+    SMUG: 'text-[#FFD166]',
+    CONFIDENT: 'text-blue-300',
+    NERVOUS: 'text-amber-300',
+    PANICKING: 'text-rose-300',
   };
   return darkMap[mood];
 }
@@ -816,15 +893,27 @@ export function PipMascot({
   hasEmployeeBadge = false,
 }: PipMascotProps) {
   const { era } = useEra();
-  const { currentLine, visible, mood, moodLabel, shakeTick } = usePip();
-  const displayLine = overrideLine ?? currentLine;
-  const isBubbleShown = overrideLine ? true : visible;
-  const moodClass = getMoodTextClass(mood, era);
+  const {
+    currentLine,
+    visible,
+    faceState,
+    moodLabel,
+    shakeTick,
+    isValidationPinned,
+  } = usePip();
+  const displayLine =
+    overrideLine && !isValidationPinned ? overrideLine : currentLine;
+  const isBubbleShown = isValidationPinned || Boolean(overrideLine) || visible;
+  const moodClass = getMoodTextClass(faceState, era);
 
   if (variant === 'inline') {
     return (
-      <div className="flex items-center gap-3 rounded-xl ah-inset border px-3 py-2.5">
-        <PipCharacter size={36} mood={mood} shakeTick={shakeTick} era={era} />
+      <div
+        data-testid="pip-inline-card"
+        data-pip-mood={faceState}
+        className="flex items-center gap-3 rounded-xl ah-inset border px-3 py-2.5"
+      >
+        <PipCharacter size={36} mood={faceState} shakeTick={shakeTick} era={era} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold ah-text-strong">
             <span>Pip</span>
@@ -837,7 +926,9 @@ export function PipMascot({
             </span>
           </div>
           <p
+            role="status"
             aria-live="polite"
+            data-testid="pip-inline-speech"
             className={`text-xs leading-snug mt-0.5 transition-opacity duration-200 ${
               isBubbleShown ? 'opacity-100' : 'opacity-65'
             }`}
@@ -851,9 +942,12 @@ export function PipMascot({
 
   if (variant === 'compact') {
     return (
-      <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl ah-card border">
+      <div
+        data-pip-mood={faceState}
+        className="flex items-center gap-3 px-3 py-2 rounded-xl ah-card border"
+      >
         <div className="flex flex-col items-center shrink-0 min-w-[66px]">
-          <PipCharacter size={34} mood={mood} shakeTick={shakeTick} era={era} />
+          <PipCharacter size={32} mood={faceState} shakeTick={shakeTick} era={era} />
           <span className="mt-0.5 text-xs font-bold leading-tight ah-text-strong">
             Pip
           </span>
@@ -869,6 +963,7 @@ export function PipMascot({
           role="status"
           aria-live="polite"
           aria-atomic="true"
+          data-testid="pip-compact-speech"
           className={`relative flex-1 rounded-lg ah-inset border px-3 py-2 text-xs leading-snug transition-opacity duration-200 ${
             isBubbleShown ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
@@ -881,10 +976,10 @@ export function PipMascot({
 
   // Desktop right-rail panel variant
   return (
-    <div className="rounded-xl ah-card border p-4">
+    <div data-pip-mood={faceState} className="rounded-xl ah-card border p-4">
       <div className="flex items-start gap-3">
         <div className="flex flex-col items-center shrink-0 min-w-[82px]">
-          <PipCharacter size={50} mood={mood} shakeTick={shakeTick} era={era} />
+          <PipCharacter size={50} mood={faceState} shakeTick={shakeTick} era={era} />
           <span className="mt-1 text-xs font-bold tracking-wide ah-text-strong">
             Pip
           </span>
@@ -901,6 +996,7 @@ export function PipMascot({
             role="status"
             aria-live="polite"
             aria-atomic="true"
+            data-testid="pip-panel-speech"
             className={`relative rounded-xl ah-inset border px-3.5 py-2.5 text-sm leading-snug shadow-sm transition-all duration-200 ${
               isBubbleShown
                 ? 'opacity-100 translate-y-0'

@@ -15,6 +15,7 @@ import {
   type StoredHiLoRound,
   type StoredPlayer,
 } from './store.ts';
+import { validateWagerField } from '../src/shared/validation.ts';
 
 const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
 const RANKS: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -62,20 +63,16 @@ export function validateStake(
   if (!store.isPlayerSeatedAt(tableId, player.id)) {
     return { ok: false, status: 403, error: 'Join the table before placing a wager.' };
   }
-  if (typeof rawStake !== 'number' || !Number.isInteger(rawStake) || rawStake <= 0) {
-    return { ok: false, status: 400, error: 'Stake must be a positive whole number.' };
+  const check = validateWagerField({
+    stakeRaw: rawStake,
+    minStake: table.minStake,
+    playerChips: player.chips,
+    tableName: table.name,
+  });
+  if (!check.valid && check.issue) {
+    return { ok: false, status: 400, error: check.issue.roast };
   }
-  if (rawStake < table.minStake) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Minimum stake at ${table.name} is ${table.minStake} chips.`,
-    };
-  }
-  if (rawStake > player.chips) {
-    return { ok: false, status: 400, error: 'Insufficient chip balance.' };
-  }
-  return { ok: true, stake: rawStake };
+  return { ok: true, stake: check.parsedStake };
 }
 
 export function startBlackjackRound(

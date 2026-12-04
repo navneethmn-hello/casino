@@ -50,7 +50,7 @@ export function LeaderboardPanel({
                   isSelf
                     ? era === '2010'
                       ? 'bg-blue-50 border-blue-400 text-slate-900'
-                      : 'bg-[#1475E1]/20 border-[#1475E1]/45 ah-text-strong'
+                      : 'bg-[#245CE8]/20 border-[#245CE8]/45 ah-text-strong'
                     : 'ah-inset'
                 }`}
               >

@@ -58,6 +58,7 @@ import type {
   PublicTable,
   StandingEntry,
 } from './shared/types';
+import { TABLE_ROASTS } from './shared/validation';
 
 interface AfterhoursAppShellProps {
   bouncerPassed: boolean;
@@ -100,6 +101,7 @@ function AfterhoursAppShell({
     null
   );
   const [showCreateTable, setShowCreateTable] = useState(false);
+  const [tableCreatedNotice, setTableCreatedNotice] = useState<string | null>(null);
   const [lobbyError, setLobbyError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [interviewRecord, setInterviewRecord] = useState<InterviewRecord>(() =>
@@ -248,6 +250,7 @@ function AfterhoursAppShell({
 
   const handleNavAction = (target: ActiveSection, filter?: GameType | 'all') => {
     trigger('nav_click');
+    setTableCreatedNotice(null);
     setActiveTableId(null);
     setSection(target);
     const nextPath = sectionToPath(target);
@@ -300,6 +303,7 @@ function AfterhoursAppShell({
     setLobbyError(null);
     try {
       await leaveTableSeat(tableId);
+      setTableCreatedNotice(null);
       setActiveTableId(null);
       await refreshLobby(null);
     } catch (err) {
@@ -310,6 +314,7 @@ function AfterhoursAppShell({
   const handleSignOut = async () => {
     trigger('nav_click');
     await signOutAccount().catch(() => {});
+    setTableCreatedNotice(null);
     setPlayer(null);
     setActiveRound(null);
     setActiveTableId(null);
@@ -376,13 +381,13 @@ function AfterhoursAppShell({
         {/* Desktop Collapsible Left Navigation Rail */}
         <div
           data-testid="takeover-wrap-desktop-nav"
-          className={`hidden lg:flex shrink-0 ah-takeover-nav ${
+          className={`hidden lg:flex lg:self-start lg:sticky lg:top-0 lg:h-screen shrink-0 ah-takeover-nav ${
             navBroken ? 'is-broken' : ''
           }`}
         >
           <aside
             aria-label="Primary navigation"
-            className={`flex flex-col shrink-0 ah-rail border-r transition-all duration-200 ${
+            className={`flex flex-col h-full overflow-y-auto shrink-0 ah-rail border-r transition-all duration-200 ${
               railCollapsed ? 'w-[76px]' : 'w-[224px]'
             }`}
           >
@@ -522,7 +527,7 @@ function AfterhoursAppShell({
                     isSelected
                       ? era === '2010'
                         ? 'bg-blue-100 text-blue-900 font-semibold'
-                        : 'bg-[#1475E1]/20 text-blue-200'
+                        : 'bg-[#245CE8]/20 text-blue-200'
                       : 'ah-text-muted hover:opacity-100'
                   }`}
                 >
@@ -673,8 +678,8 @@ function AfterhoursAppShell({
           </div>
         )}
 
-        {/* Mobile Compact Navigation & Pip Strip */}
-        <div className="lg:hidden px-4 pt-3 space-y-3">
+        {/* Mobile Pip Strip (in-flow so it never obscures modals or answers) */}
+        <div className="lg:hidden px-4 pt-3">
           <div
             data-testid="takeover-wrap-mobile-pip"
             className={`ah-takeover-pip ${pipBroken ? 'is-broken' : ''}`}
@@ -684,39 +689,42 @@ function AfterhoursAppShell({
               hasEmployeeBadge={interviewRecord.hasEmployeeBadge}
             />
           </div>
-          <div
-            data-testid="takeover-wrap-mobile-nav"
-            className={`ah-takeover-nav flex items-center gap-2 overflow-x-auto pb-1 ${
-              navBroken ? 'is-broken' : ''
-            }`}
-          >
-            {(
-              [
-                ['lobby', 'Lobby'],
-                ['tables', 'Tables'],
-                ['feedback', 'Feedback Ledger'],
-                ['interview', 'Interview Showdown'],
-                ['standings', 'Standings'],
-                ['rules', 'Rules'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleNavAction(key)}
-                className={`h-10 shrink-0 rounded-lg px-3.5 text-xs font-semibold cursor-pointer whitespace-nowrap ah-nav-link ${
-                  section === key && !activeTable
-                    ? key === 'interview'
-                      ? 'bg-[#58111A] text-[#F6E2A6] border border-[#E6C77A]/40'
-                      : 'ah-btn-primary'
-                    : 'ah-btn-secondary'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
         </div>
+
+        {/* Mobile Fixed Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile navigation"
+          data-testid="takeover-wrap-mobile-nav"
+          className={`fixed bottom-0 inset-x-0 z-30 lg:hidden ah-header border-t backdrop-blur-sm px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ah-takeover-nav flex items-center gap-1.5 overflow-x-auto ${
+            navBroken ? 'is-broken' : ''
+          }`}
+        >
+          {(
+            [
+              ['lobby', 'Lobby'],
+              ['tables', 'Tables'],
+              ['feedback', 'Feedback Ledger'],
+              ['interview', 'Interview Showdown'],
+              ['standings', 'Standings'],
+              ['rules', 'Rules'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => handleNavAction(key)}
+              className={`h-10 shrink-0 rounded-lg px-3.5 text-xs font-semibold cursor-pointer whitespace-nowrap ah-nav-link ${
+                section === key && !activeTable
+                  ? key === 'interview'
+                    ? 'bg-[#58111A] text-[#F6E2A6] border border-[#E6C77A]/40'
+                    : 'ah-btn-primary'
+                  : 'ah-btn-secondary'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
 
         <div className="ah-takeover-main-stage flex-1 min-w-0">
           <div
@@ -752,7 +760,7 @@ function AfterhoursAppShell({
             <main
               ref={mainRef}
               tabIndex={-1}
-              className="px-4 sm:px-6 py-5 max-w-5xl w-full mx-auto space-y-6 outline-none"
+              className="px-4 sm:px-6 pt-5 pb-24 lg:py-6 max-w-5xl w-full mx-auto space-y-6 outline-none"
             >
           {lobbyError && (
             <div
@@ -775,8 +783,11 @@ function AfterhoursAppShell({
               table={activeTable}
               player={player}
               activeRound={activeRound}
+              tableCreatedNotice={tableCreatedNotice}
+              onDismissNotice={() => setTableCreatedNotice(null)}
               onBackToLobby={() => {
                 trigger('nav_click');
+                setTableCreatedNotice(null);
                 setActiveTableId(null);
               }}
               onLeaveTable={handleLeaveTable}
@@ -816,7 +827,7 @@ function AfterhoursAppShell({
                           ? 'Afterhours Social Club · Web 2.0'
                           : era === '2077'
                             ? '// FLOOR ACCESS · FREE FEST CREDITS'
-                            : 'Afterhours · Free Fest Points'}
+                            : 'Afterhours · Fest Casino Night'}
                     </span>
                     {era === '1999' && (
                       <span className="font-mono-num text-[11px] text-amber-300">
@@ -824,7 +835,7 @@ function AfterhoursAppShell({
                       </span>
                     )}
                   </div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight ah-text-strong text-balance">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight ah-text-strong ah-era-title text-balance">
                     Pull up a chair at the campus casino floor.
                   </h1>
                   <p className="text-sm ah-text-muted leading-relaxed">
@@ -843,6 +854,47 @@ function AfterhoursAppShell({
                       Or use Sign In above if you already have a badge.
                     </span>
                   )}
+                </div>
+              </section>
+
+              {/* Four Distinct Game Covers Near the Top */}
+              <section aria-labelledby="originals-heading" className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2
+                    id="originals-heading"
+                    className="font-display text-lg font-bold ah-text-strong ah-era-title"
+                  >
+                    {era === '2077'
+                      ? '// AFTERHOURS ORIGINALS'
+                      : 'Afterhours Originals'}
+                  </h2>
+                  <span className="text-xs ah-text-muted">
+                    Click a game to filter open tables
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
+                  {GAME_ORDER.map((gid) => {
+                    const def = GAME_DEFINITIONS[gid];
+                    return (
+                      <GameCoverArt
+                        key={gid}
+                        gameType={gid}
+                        title={def.shortTitle}
+                        seatedCount={seatedCountByGame[gid]}
+                        onEngage={() =>
+                          trigger('hover_cover', { subject: def.title })
+                        }
+                        onSelect={() => {
+                          trigger('nav_click');
+                          setGameFilter(gid);
+                          tablesSectionRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                          });
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               </section>
 
@@ -910,7 +962,7 @@ function AfterhoursAppShell({
                     value={searchQuery}
                     onChange={(e) => handleSearchChange(e.target.value)}
                     placeholder="Search tables, games, or host handles..."
-                    className="h-11 w-full rounded-xl ah-input border pl-10 pr-4 text-sm placeholder:opacity-60 focus:border-[#1475E1] focus:outline-none"
+                    className="h-11 w-full rounded-xl ah-input border pl-10 pr-4 text-sm placeholder:opacity-60 focus:border-[#245CE8] focus:outline-none"
                   />
                 </div>
 
@@ -945,47 +997,6 @@ function AfterhoursAppShell({
                 </div>
               </section>
 
-              {/* Four Distinct Game Covers Near the Top */}
-              <section aria-labelledby="originals-heading" className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h2
-                    id="originals-heading"
-                    className="font-display text-lg font-bold ah-text-strong"
-                  >
-                    {era === '2077'
-                      ? '// AFTERHOURS ORIGINALS'
-                      : 'Afterhours Originals'}
-                  </h2>
-                  <span className="text-xs ah-text-muted">
-                    Click a game to filter open tables
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
-                  {GAME_ORDER.map((gid) => {
-                    const def = GAME_DEFINITIONS[gid];
-                    return (
-                      <GameCoverArt
-                        key={gid}
-                        gameType={gid}
-                        title={def.shortTitle}
-                        seatedCount={seatedCountByGame[gid]}
-                        onEngage={() =>
-                          trigger('hover_cover', { subject: def.title })
-                        }
-                        onSelect={() => {
-                          trigger('nav_click');
-                          setGameFilter(gid);
-                          tablesSectionRef.current?.scrollIntoView({
-                            behavior: 'smooth',
-                          });
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              </section>
-
               {/* Open Tables Directory */}
               <section
                 ref={tablesSectionRef}
@@ -996,7 +1007,7 @@ function AfterhoursAppShell({
                   <div>
                     <h2
                       id="open-tables-heading"
-                      className="font-display text-lg font-bold ah-text-strong"
+                      className="font-display text-lg font-bold ah-text-strong ah-era-title"
                     >
                       {era === '2077' ? '// OPEN TABLES' : 'Open Tables'}
                     </h2>
@@ -1179,9 +1190,9 @@ function AfterhoursAppShell({
       {/* Desktop Right-Side Docked Panel: Pip + Live Standings */}
       <aside
         aria-label="Pip and live standings"
-        className="hidden lg:flex lg:w-[320px] xl:w-[344px] shrink-0 flex-col gap-4 ah-rail border-l p-4"
+        className="hidden lg:flex lg:self-start lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:w-[320px] xl:w-[344px] shrink-0 flex-col gap-4 ah-rail border-l p-4"
       >
-        <div className="sticky top-4 space-y-4">
+        <div className="space-y-4">
           <div
             data-testid="takeover-wrap-desktop-pip"
             className={`ah-takeover-pip ${pipBroken ? 'is-broken' : ''}`}
@@ -1221,6 +1232,7 @@ function AfterhoursAppShell({
           onClose={() => setShowCreateTable(false)}
           onCreated={async (created) => {
             setShowCreateTable(false);
+            setTableCreatedNotice(TABLE_ROASTS.successCompliment);
             await handleJoinTable(created.id);
           }}
         />

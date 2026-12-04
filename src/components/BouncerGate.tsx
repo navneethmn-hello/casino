@@ -338,7 +338,7 @@ export function BouncerGate({ onEntered }: BouncerGateProps) {
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
               placeholder="Type your answer..."
-              className="h-11 w-full rounded-xl ah-input border px-3.5 text-sm focus:border-[#1475E1] focus:outline-none disabled:opacity-50"
+              className="h-11 w-full rounded-xl ah-input border px-3.5 text-sm focus:border-[#245CE8] focus:outline-none disabled:opacity-50"
             />
           </div>
 

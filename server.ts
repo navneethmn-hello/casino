@@ -22,15 +22,16 @@ import {
   startHiLoRound,
 } from './server/games.ts';
 import { store, toPublicRoundView, type StoredPlayer } from './server/store.ts';
-import type { GameType, LobbySnapshot } from './src/shared/types.ts';
+import type { LobbySnapshot } from './src/shared/types.ts';
+import {
+  validateAuthFields,
+  validateCreateTableFields,
+} from './src/shared/validation.ts';
 
 interface AuthedRequest extends Request {
   session?: SessionPayload;
   player?: StoredPlayer;
 }
-
-const VALID_GAMES = new Set<GameType>(['blackjack', 'roulette', 'dice_duel', 'hi_lo']);
-const VALID_MIN_STAKES = new Set([10, 25, 50]);
 
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
   const session = extractSessionFromRequest(req);
@@ -104,27 +105,33 @@ async function startServer() {
   });
 
   app.post('/api/auth/register', requireSameOrigin, (req, res) => {
-    const rawUsername = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-    const rawPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    const check = validateAuthFields({
+      mode: 'register',
+      username: req.body?.username,
+      password: req.body?.password,
+    });
 
-    if (!/^[a-zA-Z0-9_-]{2,24}$/.test(rawUsername)) {
+    if (!check.valid) {
+      const first = check.issues[0];
       res.status(400).json({
-        error: 'Username must be 2–24 characters using letters, numbers, _ or -.',
+        error: first.roast,
+        field: first.field,
+        hint: first.hint,
       });
       return;
     }
-    if (rawPassword.length < 6 || rawPassword.length > 128) {
-      res.status(400).json({ error: 'Password must be 6–128 characters.' });
+
+    if (store.findPlayerByUsername(check.cleanUsername)) {
+      res.status(409).json({
+        error: 'That seat name’s already spoken for. Try a fresh username.',
+        field: 'username',
+        hint: 'Pick another username that isn’t taken.',
+      });
       return;
     }
 
-    if (store.findPlayerByUsername(rawUsername)) {
-      res.status(409).json({ error: 'That username is already taken.' });
-      return;
-    }
-
-    const passwordHash = hashPassword(rawPassword);
-    const player = store.createPlayer(rawUsername, passwordHash);
+    const passwordHash = hashPassword(check.rawPassword);
+    const player = store.createPlayer(check.cleanUsername, passwordHash);
     const token = signSessionToken(player.id, player.username);
     setSessionCookie(req, res, token);
 
@@ -136,17 +143,28 @@ async function startServer() {
   });
 
   app.post('/api/auth/login', requireSameOrigin, (req, res) => {
-    const rawUsername = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-    const rawPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    const check = validateAuthFields({
+      mode: 'login',
+      username: req.body?.username,
+      password: req.body?.password,
+    });
 
-    if (!rawUsername || !rawPassword) {
-      res.status(400).json({ error: 'Enter both username and password.' });
+    if (!check.valid) {
+      const first = check.issues[0];
+      res.status(400).json({
+        error: first.roast,
+        field: first.field,
+        hint: first.hint,
+      });
       return;
     }
 
-    const player = store.findPlayerByUsername(rawUsername);
-    if (!player || !verifyPassword(rawPassword, player.passwordHash)) {
-      res.status(401).json({ error: 'Invalid username or password.' });
+    const player = store.findPlayerByUsername(check.cleanUsername);
+    if (!player || !verifyPassword(check.rawPassword, player.passwordHash)) {
+      res.status(401).json({
+        error:
+          'House ledger didn’t recognize that badge or password. Double-check both and try again.',
+      });
       return;
     }
 
@@ -170,40 +188,58 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.post('/api/tables', requireSameOrigin, requireAuth, (req: AuthedRequest, res) => {
-    const player = req.player!;
-    const rawName = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-    const gameType = req.body?.gameType as GameType;
-    const capacity = Number(req.body?.capacity);
-    const minStake = Number(req.body?.minStake);
+  app.post(
+    '/api/tables',
+    requireSameOrigin,
+    requireAuth,
+    async (req: AuthedRequest, res) => {
+      const player = req.player!;
+      const actionId =
+        typeof req.body?.clientActionId === 'string'
+          ? req.body.clientActionId
+          : undefined;
 
-    if (rawName.length < 2 || rawName.length > 48) {
-      res.status(400).json({ error: 'Table name must be 2–48 characters.' });
-      return;
-    }
-    if (!VALID_GAMES.has(gameType)) {
-      res.status(400).json({ error: 'Choose a valid game.' });
-      return;
-    }
-    if (!Number.isInteger(capacity) || capacity < 2 || capacity > 8) {
-      res.status(400).json({ error: 'Capacity must be between 2 and 8 seats.' });
-      return;
-    }
-    if (!VALID_MIN_STAKES.has(minStake)) {
-      res.status(400).json({ error: 'Minimum stake must be 10, 25, or 50 chips.' });
-      return;
-    }
+      const check = validateCreateTableFields({
+        name: req.body?.name,
+        gameType: req.body?.gameType,
+        capacityRaw: req.body?.capacity,
+        minStake: req.body?.minStake,
+      });
 
-    const table = store.createTable({
-      name: rawName,
-      gameType,
-      capacity,
-      minStake: minStake as 10 | 25 | 50,
-      createdByUsername: player.username,
-    });
+      if (!check.valid) {
+        const first = check.issues[0];
+        res.status(400).json({
+          error: first.roast,
+          field: first.field,
+          hint: first.hint,
+        });
+        return;
+      }
 
-    res.status(201).json({ table });
-  });
+      const payload = await store.withPlayerLock(player.id, () => {
+        const cached = store.getIdempotentResponse<{ table: unknown }>(
+          player.id,
+          actionId
+        );
+        if (cached) {
+          return { status: 200, body: cached };
+        }
+
+        const table = store.createTable({
+          name: check.clean.name,
+          gameType: check.clean.gameType,
+          capacity: check.clean.capacity,
+          minStake: check.clean.minStake,
+          createdByUsername: player.username,
+        });
+        const body = { table };
+        store.setIdempotentResponse(player.id, actionId, body);
+        return { status: 201, body };
+      });
+
+      res.status(payload.status).json(payload.body);
+    }
+  );
 
   app.post(
     '/api/tables/:tableId/join',

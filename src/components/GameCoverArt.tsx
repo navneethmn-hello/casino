@@ -37,7 +37,7 @@ export function GameCoverArt({
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
         onFocus={onEngage}
-        className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border ah-card text-left transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1475E1] cursor-pointer"
+        className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border ah-card ah-card-interactive text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245CE8] cursor-pointer"
       >
         {gameType === 'blackjack' && <BlackjackCoverSVG />}
         {gameType === 'roulette' && <RouletteCoverSVG />}

@@ -14,7 +14,10 @@ import {
   getMoodEventPool,
   getSubjectHoverLine,
   PIP_ERA_IDLE_GREETING,
+  PIP_INTERVIEW_SYNC_LINES,
   PIP_MOOD_DISPLAY_LABEL,
+  type PipFaceState,
+  type PipInterviewExpression,
   type PipMood,
   type PipTrigger,
 } from '../data/pipLines';
@@ -28,15 +31,21 @@ interface PipState {
   currentLine: string;
   visible: boolean;
   mood: PipMood;
+  faceState: PipFaceState;
   moodLabel: string;
   shakeTick: number;
+  isValidationPinned: boolean;
   trigger: (kind: PipTrigger, options?: TriggerOptions) => void;
   triggerChaseStep: (step: 1 | 2 | 3 | 4) => void;
   setLobbySuspended: (paused: boolean) => void;
   setMoodOverride: (override: PipMood | null) => void;
+  setInterviewFace: (face: PipInterviewExpression | null) => void;
   setTakeoverActive: (active: boolean) => void;
   setBouncerActive: (active: boolean) => void;
   triggerTakeoverRescue: (holdMs?: number) => void;
+  pinValidationRoast: (line: string) => void;
+  clearValidationRoast: () => void;
+  announceFormSuccess: (line: string) => void;
 }
 
 const PipContext = createContext<PipState | null>(null);
@@ -68,10 +77,15 @@ export function PipProvider({ children }: { children: React.ReactNode }) {
   );
   const [visible, setVisible] = useState<boolean>(true);
   const [mood, setMood] = useState<PipMood>('HAPPY');
+  const [interviewFace, setInterviewFaceState] =
+    useState<PipInterviewExpression | null>(null);
+  const [isValidationPinned, setIsValidationPinned] = useState<boolean>(false);
   const [shakeTick, setShakeTick] = useState<number>(0);
 
   const moodRef = useRef<PipMood>('HAPPY');
   const moodOverrideRef = useRef<PipMood | null>(null);
+  const interviewFaceRef = useRef<PipInterviewExpression | null>(null);
+  const validationPinnedRef = useRef<boolean>(false);
   const lastSpokenAtRef = useRef<number>(Date.now());
   const lastGlobalLineRef = useRef<string>(PIP_ERA_IDLE_GREETING[era]);
   const lastLineByKeyRef = useRef<Record<string, string>>({});
@@ -94,7 +108,8 @@ export function PipProvider({ children }: { children: React.ReactNode }) {
   const isCommentaryPaused = () =>
     lobbySuspendedRef.current ||
     takeoverActiveRef.current ||
-    bouncerActiveRef.current;
+    bouncerActiveRef.current ||
+    validationPinnedRef.current;
 
   const clearTimer = (ref: React.MutableRefObject<number | null>) => {
     if (ref.current !== null) {
@@ -582,7 +597,11 @@ export function PipProvider({ children }: { children: React.ReactNode }) {
         clearTimer(annoyedTimerRef);
         clearQueuedSpeech();
         wasHiddenRef.current = false;
-      } else if (!takeoverActiveRef.current && !takeoverRescueHoldRef.current) {
+      } else if (
+        !takeoverActiveRef.current &&
+        !takeoverRescueHoldRef.current &&
+        !validationPinnedRef.current
+      ) {
         wasHiddenRef.current = false;
         setMoodImmediate(moodOverrideRef.current ?? 'HAPPY');
         startIdleTimer();
@@ -591,33 +610,124 @@ export function PipProvider({ children }: { children: React.ReactNode }) {
     [clearQueuedSpeech, setMoodImmediate, startIdleTimer]
   );
 
+  const setInterviewFace = useCallback(
+    (face: PipInterviewExpression | null) => {
+      interviewFaceRef.current = face;
+      setInterviewFaceState(face);
+      if (
+        face !== null &&
+        !takeoverActiveRef.current &&
+        !validationPinnedRef.current
+      ) {
+        clearTimer(fadeTimerRef);
+        setCurrentLine(PIP_INTERVIEW_SYNC_LINES[face]);
+        setVisible(true);
+      }
+    },
+    []
+  );
+
+  const pinValidationRoast = useCallback(
+    (line: string) => {
+      validationPinnedRef.current = true;
+      setIsValidationPinned(true);
+      clearTimer(fadeTimerRef);
+      clearTimer(idleTimerRef);
+      clearTimer(missedYouTimerRef);
+      clearTimer(annoyedTimerRef);
+      clearTimer(rescueHoldTimerRef);
+      clearQueuedSpeech();
+      takeoverRescueHoldRef.current = false;
+
+      if (!takeoverActiveRef.current) {
+        setMoodImmediate('SMUG');
+      }
+      lastSpokenAtRef.current = Date.now();
+      lastGlobalLineRef.current = line;
+      setCurrentLine(line);
+      setVisible(true);
+    },
+    [clearQueuedSpeech, setMoodImmediate]
+  );
+
+  const clearValidationRoast = useCallback(() => {
+    if (!validationPinnedRef.current) return;
+    validationPinnedRef.current = false;
+    setIsValidationPinned(false);
+    if (!takeoverActiveRef.current && !takeoverRescueHoldRef.current) {
+      setMoodImmediate(moodOverrideRef.current ?? 'HAPPY');
+      startIdleTimer();
+    }
+  }, [setMoodImmediate, startIdleTimer]);
+
+  const announceFormSuccess = useCallback(
+    (line: string) => {
+      validationPinnedRef.current = false;
+      setIsValidationPinned(false);
+      clearTimer(fadeTimerRef);
+      clearTimer(missedYouTimerRef);
+      clearTimer(annoyedTimerRef);
+      clearQueuedSpeech();
+
+      if (!takeoverActiveRef.current) {
+        setMoodImmediate(moodOverrideRef.current ?? 'HAPPY');
+      }
+      lastSpokenAtRef.current = Date.now();
+      lastGlobalLineRef.current = line;
+      setCurrentLine(line);
+      setVisible(true);
+      scheduleFade();
+      startIdleTimer();
+    },
+    [clearQueuedSpeech, scheduleFade, setMoodImmediate, startIdleTimer]
+  );
+
+  const effectiveFaceState: PipFaceState =
+    mood === 'SCARED'
+      ? 'SCARED'
+      : isValidationPinned || mood === 'SMUG'
+        ? 'SMUG'
+        : interviewFace ?? mood;
+
   const value = useMemo<PipState>(
     () => ({
       currentLine,
       visible,
       mood,
-      moodLabel: PIP_MOOD_DISPLAY_LABEL[mood],
+      faceState: effectiveFaceState,
+      moodLabel: PIP_MOOD_DISPLAY_LABEL[effectiveFaceState],
       shakeTick,
+      isValidationPinned,
       trigger,
       triggerChaseStep,
       setLobbySuspended,
       setMoodOverride,
+      setInterviewFace,
       setTakeoverActive,
       setBouncerActive,
       triggerTakeoverRescue,
+      pinValidationRoast,
+      clearValidationRoast,
+      announceFormSuccess,
     }),
     [
       currentLine,
       visible,
       mood,
+      effectiveFaceState,
       shakeTick,
+      isValidationPinned,
       trigger,
       triggerChaseStep,
       setLobbySuspended,
       setMoodOverride,
+      setInterviewFace,
       setTakeoverActive,
       setBouncerActive,
       triggerTakeoverRescue,
+      pinValidationRoast,
+      clearValidationRoast,
+      announceFormSuccess,
     ]
   );
 

@@ -50,7 +50,7 @@ export function InterviewShowdown({
   onRecordChange,
 }: InterviewShowdownProps) {
   const { era } = useEra();
-  const { setLobbySuspended } = usePip();
+  const { setLobbySuspended, setInterviewFace } = usePip();
   const { isTakeoverActive } = useTakeover();
   const isPaused = isTakeoverActive || gateBlocked;
 
@@ -314,6 +314,13 @@ export function InterviewShowdown({
     () => getInterviewPipLabel(confidence),
     [confidence]
   );
+
+  useEffect(() => {
+    setInterviewFace(pipExpression);
+    return () => {
+      setInterviewFace(null);
+    };
+  }, [pipExpression, setInterviewFace]);
 
   const rueExpression: RueExpression = useMemo(() => {
     if (phase === 'ENDED') {

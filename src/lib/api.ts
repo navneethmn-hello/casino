@@ -102,6 +102,7 @@ export async function createCustomTable(input: {
   gameType: GameType;
   capacity: number;
   minStake: 10 | 25 | 50;
+  clientActionId?: string;
 }): Promise<{ table: PublicTable }> {
   return apiRequest('/api/tables', {
     method: 'POST',

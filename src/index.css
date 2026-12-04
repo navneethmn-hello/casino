@@ -4,31 +4,32 @@
 @layer base {
   :root,
   html[data-era="now"] {
-    --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Space Grotesk", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
     --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-    --ah-bg: #0F212E;
-    --ah-rail: #0B1821;
-    --ah-header: rgba(15, 33, 46, 0.95);
-    --ah-surface: #1A2C38;
-    --ah-surface-2: #0F212E;
-    --ah-surface-deep: #0B1821;
-    --ah-surface-btn: #213743;
-    --ah-surface-btn-hover: #2C4757;
+    --ah-bg: #0B141C;
+    --ah-rail: #091118;
+    --ah-header: rgba(11, 20, 28, 0.94);
+    --ah-surface: #172936;
+    --ah-surface-2: #101D27;
+    --ah-surface-deep: #0B141C;
+    --ah-surface-btn: #1D3344;
+    --ah-surface-btn-hover: #254055;
     --ah-text: #F1F5F9;
     --ah-text-strong: #FFFFFF;
     --ah-muted: #94A3B8;
-    --ah-border: rgba(255, 255, 255, 0.1);
-    --ah-input-bg: #0F212E;
-    --ah-input-border: #2F4553;
-    --ah-accent: #1475E1;
-    --ah-accent-hover: #1D82F5;
+    --ah-border: rgba(255, 255, 255, 0.11);
+    --ah-input-bg: #0B141C;
+    --ah-input-border: #2C4355;
+    --ah-accent: #245CE8;
+    --ah-accent-hover: #356DF5;
     --ah-accent-text: #FFFFFF;
+    --ah-gold: #FFD166;
     --ah-positive: #6EE7B7;
-    --ah-warning: #FCD34D;
+    --ah-warning: #FFD166;
     --ah-danger: #FDA4AF;
-    --ah-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    --ah-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
   }
 
   html[data-era="1999"] {
@@ -92,27 +93,27 @@
     --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-    --ah-bg: #05070D;
-    --ah-rail: #070A14;
-    --ah-header: rgba(7, 10, 20, 0.96);
-    --ah-surface: #0C1222;
-    --ah-surface-2: #070B16;
-    --ah-surface-deep: #04060C;
-    --ah-surface-btn: #161B33;
-    --ah-surface-btn-hover: #21284B;
+    --ah-bg: #050711;
+    --ah-rail: #070917;
+    --ah-header: rgba(7, 9, 23, 0.95);
+    --ah-surface: #0D1226;
+    --ah-surface-2: #080B19;
+    --ah-surface-deep: #04050D;
+    --ah-surface-btn: #161836;
+    --ah-surface-btn-hover: #22234D;
     --ah-text: #E2E8F0;
     --ah-text-strong: #F8FAFC;
     --ah-muted: #94A3B8;
-    --ah-border: rgba(34, 211, 238, 0.34);
-    --ah-input-bg: #04060C;
-    --ah-input-border: rgba(168, 85, 247, 0.55);
+    --ah-border: rgba(34, 211, 238, 0.42);
+    --ah-input-bg: #050711;
+    --ah-input-border: rgba(168, 85, 247, 0.58);
     --ah-accent: #0891B2;
     --ah-accent-hover: #06B6D4;
     --ah-accent-text: #FFFFFF;
     --ah-positive: #34D399;
     --ah-warning: #FBBF24;
-    --ah-danger: #FB7185;
-    --ah-shadow: 0 0 0 1px rgba(168, 85, 247, 0.25), 0 8px 24px rgba(0, 0, 0, 0.65);
+    --ah-danger: #F472B6;
+    --ah-shadow: 0 0 0 1px rgba(139, 92, 246, 0.34), 0 0 20px rgba(34, 211, 238, 0.14), 0 10px 26px rgba(0, 0, 0, 0.72);
   }
 
   html {
@@ -123,7 +124,7 @@
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--ah-bg);
     color: var(--ah-text);
   }
@@ -156,11 +157,13 @@ html[data-era="1999"] .ah-app-bg {
 }
 
 html[data-era="2077"] .ah-app-bg {
-  background-color: #05070d;
+  background-color: #050711;
   background-image:
-    linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(168, 85, 247, 0.04) 1px, transparent 1px);
-  background-size: 36px 36px;
+    radial-gradient(circle at 18% 12%, rgba(139, 92, 246, 0.14), transparent 36%),
+    radial-gradient(circle at 82% 8%, rgba(236, 72, 153, 0.1), transparent 32%),
+    linear-gradient(rgba(34, 211, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 85, 247, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
 }
 
 .ah-rail {
@@ -184,6 +187,15 @@ html[data-era="2010"] .ah-header {
   box-shadow: var(--ah-shadow);
 }
 
+html[data-era="now"] .ah-card-interactive {
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+html[data-era="now"] .ah-card-interactive:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+}
+
 html[data-era="1999"] .ah-card {
   border-radius: 2px;
   border-width: 2px;
@@ -199,7 +211,26 @@ html[data-era="2010"] .ah-card {
 html[data-era="2077"] .ah-card {
   border-radius: 4px;
   border-width: 1px;
-  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.16), 0 10px 28px rgba(0, 0, 0, 0.6);
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(139, 92, 246, 0.26),
+    0 0 18px rgba(34, 211, 238, 0.12),
+    0 10px 28px rgba(0, 0, 0, 0.65);
+}
+
+html[data-era="2077"] .ah-card-interactive:hover {
+  border-color: rgba(236, 72, 153, 0.65);
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.55),
+    0 0 22px rgba(236, 72, 153, 0.22),
+    0 12px 28px rgba(0, 0, 0, 0.72);
+}
+
+html[data-era="2077"] .ah-era-title {
+  background: linear-gradient(90deg, #22d3ee 0%, #a855f7 52%, #ec4899 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .ah-inset {
@@ -216,6 +247,7 @@ html[data-era="1999"] .ah-inset {
 
 html[data-era="2077"] .ah-inset {
   border-radius: 3px;
+  border-color: rgba(139, 92, 246, 0.36);
 }
 
 .ah-btn-primary {
@@ -242,9 +274,9 @@ html[data-era="2010"] .ah-btn-primary {
 
 html[data-era="2077"] .ah-btn-primary {
   border-radius: 3px;
-  background: linear-gradient(90deg, #0891b2 0%, #6d28d9 100%);
+  background: linear-gradient(90deg, #06b6d4 0%, #8b5cf6 58%, #ec4899 100%);
   border: 1px solid #22d3ee;
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
 }
 
 .ah-btn-secondary {
@@ -273,7 +305,8 @@ html[data-era="2010"] .ah-btn-secondary {
 
 html[data-era="2077"] .ah-btn-secondary {
   border-radius: 3px;
-  border: 1px solid rgba(168, 85, 247, 0.55);
+  border: 1px solid rgba(236, 72, 153, 0.52);
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.18);
 }
 
 .ah-input {

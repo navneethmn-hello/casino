@@ -7,7 +7,11 @@ export type PipMood =
   | 'ANNOYED'
   | 'NEUTRAL'
   | 'SAD'
-  | 'SCARED';
+  | 'SCARED'
+  | 'SMUG';
+
+export type PipInterviewExpression = 'CONFIDENT' | 'NERVOUS' | 'PANICKING';
+export type PipFaceState = PipMood | PipInterviewExpression;
 
 export type PipTrigger =
   | 'nav_click'
@@ -26,7 +30,7 @@ export type PipTrigger =
   | 'round_loss'
   | 'round_push';
 
-export const PIP_MOOD_DISPLAY_LABEL: Record<PipMood, string> = {
+export const PIP_MOOD_DISPLAY_LABEL: Record<PipFaceState, string> = {
   HAPPY: 'HAPPY',
   BORED: 'BORED',
   MISSED_YOU: 'MISSED YOU',
@@ -34,6 +38,16 @@ export const PIP_MOOD_DISPLAY_LABEL: Record<PipMood, string> = {
   NEUTRAL: 'NEUTRAL',
   SAD: 'SAD',
   SCARED: 'SCARED',
+  SMUG: 'SMUG',
+  CONFIDENT: 'CONFIDENT',
+  NERVOUS: 'NERVOUS',
+  PANICKING: 'PANICKING',
+};
+
+export const PIP_INTERVIEW_SYNC_LINES: Record<PipInterviewExpression, string> = {
+  CONFIDENT: 'Holding my posture. Rue’s clipboard hasn’t rattled me yet.',
+  NERVOUS: 'Easy now—one sharp answer gets us back in control.',
+  PANICKING: 'Velvet Rope spotlight’s heating up—pick a witty comeback!',
 };
 
 export const PIP_IDLE_GREETING = 'Welcome to Afterhours. House chips only.';
@@ -818,6 +832,11 @@ export function getActionPoolForEraAndMood(
       'Psst. Rue counted my dots. Forgot to check the gold one.',
     ];
   }
+  if (mood === 'SMUG') {
+    return [
+      'Read the fine print—it’s shorter than that mistake.',
+    ];
+  }
 
   if (era === 'now') {
     return PIP_MOOD_ACTION_LINES[mood][action] || PIP_MOOD_ACTION_LINES.HAPPY[action];
@@ -850,6 +869,9 @@ export function getSubjectHoverLine(
   }
   if (mood === 'SCARED') {
     return ['Psst. Rue counted my dots. Forgot to check the gold one.'];
+  }
+  if (mood === 'SMUG') {
+    return ['Fix the highlighted field first—then we can talk tables.'];
   }
 
   if (era === '1999') {

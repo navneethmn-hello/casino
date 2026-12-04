@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Copy, MinusCircle, ShieldCheck, Users } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, CheckCircle2, Copy, MinusCircle, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { useEra } from '../context/EraContext';
 import { usePip } from '../context/PipContext';
 import { GAME_DEFINITIONS } from '../data/games';
@@ -18,12 +18,19 @@ import type {
   PlayerProfile,
   PublicTable,
 } from '../shared/types';
+import {
+  validateWagerField,
+  type FieldValidationIssue,
+  type WagerField,
+} from '../shared/validation';
 import { PlayingCard } from './PlayingCard';
 
 interface GameTableViewProps {
   table: PublicTable;
   player: PlayerProfile;
   activeRound: ActiveRoundView | null;
+  tableCreatedNotice?: string | null;
+  onDismissNotice?: () => void;
   onBackToLobby: () => void;
   onLeaveTable: (tableId: string) => Promise<void>;
   onRoundUpdate: (round: ActiveRoundView | null, player: PlayerProfile) => void;
@@ -81,12 +88,14 @@ export function GameTableView({
   table,
   player,
   activeRound,
+  tableCreatedNotice,
+  onDismissNotice,
   onBackToLobby,
   onLeaveTable,
   onRoundUpdate,
 }: GameTableViewProps) {
   const { era } = useEra();
-  const { trigger } = usePip();
+  const { trigger, pinValidationRoast, clearValidationRoast } = usePip();
   const gameDef = GAME_DEFINITIONS[table.gameType];
 
   const [stakeInput, setStakeInput] = useState<string>(String(table.minStake));
@@ -97,12 +106,23 @@ export function GameTableView({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wagerIssue, setWagerIssue] =
+    useState<FieldValidationIssue<WagerField> | null>(null);
+  const stakeInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setStakeInput(String(table.minStake));
     setError(null);
+    setWagerIssue(null);
     setLastSettledRound(null);
-  }, [table.id, table.minStake]);
+    clearValidationRoast();
+  }, [clearValidationRoast, table.id, table.minStake]);
+
+  useEffect(() => {
+    return () => {
+      clearValidationRoast();
+    };
+  }, [clearValidationRoast]);
 
   const currentRoundForTable =
     activeRound && activeRound.tableId === table.id ? activeRound : null;
@@ -114,12 +134,6 @@ export function GameTableView({
 
   const isActiveHand =
     currentRoundForTable !== null && currentRoundForTable.status === 'active';
-
-  const parsedStake = Number(stakeInput);
-  const stakeValid =
-    Number.isInteger(parsedStake) &&
-    parsedStake >= table.minStake &&
-    parsedStake <= player.chips;
 
   const handleRoundResponse = (
     round: ActiveRoundView,
@@ -153,28 +167,55 @@ export function GameTableView({
     }
   };
 
+  const handleStakeEdit = (nextVal: string) => {
+    setStakeInput(nextVal);
+    setError(null);
+    if (wagerIssue) {
+      const check = validateWagerField({
+        stakeRaw: nextVal,
+        minStake: table.minStake,
+        playerChips: player.chips,
+        tableName: table.name,
+      });
+      if (check.valid) {
+        setWagerIssue(null);
+        clearValidationRoast();
+      }
+    }
+  };
+
   const handlePlayPrimary = () => {
-    if (!stakeValid) {
-      setError(
-        parsedStake > player.chips
-          ? 'Insufficient chips for that wager.'
-          : `Enter a whole number at least ${table.minStake} chips.`
-      );
+    const check = validateWagerField({
+      stakeRaw: stakeInput,
+      minStake: table.minStake,
+      playerChips: player.chips,
+      tableName: table.name,
+    });
+    if (!check.valid && check.issue) {
+      setWagerIssue(check.issue);
+      pinValidationRoast(check.issue.roast);
+      window.requestAnimationFrame(() => {
+        stakeInputRef.current?.focus({ preventScroll: true });
+      });
       return;
     }
+
+    setWagerIssue(null);
+    clearValidationRoast();
+    const stake = check.parsedStake;
     const actionId = createClientActionId();
     if (table.gameType === 'blackjack') {
-      void runAction(() => dealBlackjack(table.id, parsedStake, actionId));
+      void runAction(() => dealBlackjack(table.id, stake, actionId));
     } else if (table.gameType === 'roulette') {
       void runAction(() =>
-        spinRoulette(table.id, parsedStake, rouletteChoice, actionId)
+        spinRoulette(table.id, stake, rouletteChoice, actionId)
       );
     } else if (table.gameType === 'dice_duel') {
       void runAction(() =>
-        rollDiceDuel(table.id, parsedStake, diceChoice, actionId)
+        rollDiceDuel(table.id, stake, diceChoice, actionId)
       );
     } else if (table.gameType === 'hi_lo') {
-      void runAction(() => startHiLo(table.id, parsedStake, actionId));
+      void runAction(() => startHiLo(table.id, stake, actionId));
     }
   };
 
@@ -190,6 +231,29 @@ export function GameTableView({
 
   return (
     <section aria-label={`${table.name} table`} className="space-y-5">
+      {tableCreatedNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="table-created-compliment"
+          className="rounded-xl ah-alert-success border px-4 py-3 text-sm flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="font-medium">Pip: “{tableCreatedNotice}”</span>
+          </div>
+          {onDismissNotice && (
+            <button
+              type="button"
+              onClick={onDismissNotice}
+              className="text-xs font-semibold underline shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Table Top Bar */}
       <div className="rounded-xl ah-card border p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -560,7 +624,14 @@ export function GameTableView({
               </button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                handlePlayPrimary();
+              }}
+              className="space-y-3"
+            >
               <div className="flex flex-wrap items-end gap-3">
                 <div className="flex-1 min-w-[140px]">
                   <label
@@ -574,14 +645,19 @@ export function GameTableView({
                     )
                   </label>
                   <input
+                    ref={stakeInputRef}
                     id="wager-stake-input"
                     type="number"
-                    min={table.minStake}
-                    max={Math.max(table.minStake, player.chips)}
-                    step={1}
+                    inputMode="numeric"
                     value={stakeInput}
-                    onChange={(e) => setStakeInput(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-lg ah-input border px-3.5 font-mono-num text-sm focus:border-[#1475E1] focus:outline-none"
+                    aria-invalid={Boolean(wagerIssue)}
+                    aria-describedby={wagerIssue ? 'wager-stake-error' : undefined}
+                    onChange={(e) => handleStakeEdit(e.target.value)}
+                    className={`mt-1.5 h-11 w-full rounded-lg ah-input border px-3.5 font-mono-num text-sm focus:outline-none ${
+                      wagerIssue
+                        ? 'border-rose-500 focus:border-rose-400'
+                        : 'focus:border-[#245CE8]'
+                    }`}
                   />
                 </div>
 
@@ -592,7 +668,7 @@ export function GameTableView({
                       <button
                         key={preset}
                         type="button"
-                        onClick={() => setStakeInput(String(preset))}
+                        onClick={() => handleStakeEdit(String(preset))}
                         className="h-11 rounded-lg ah-btn-secondary px-3 font-mono-num text-xs font-semibold cursor-pointer"
                       >
                         {preset}
@@ -600,6 +676,16 @@ export function GameTableView({
                     ))}
                 </div>
               </div>
+
+              {wagerIssue && (
+                <p
+                  id="wager-stake-error"
+                  data-testid="wager-stake-error"
+                  className="text-xs font-medium text-rose-400"
+                >
+                  {wagerIssue.hint}
+                </p>
+              )}
 
               {error && (
                 <div
@@ -611,9 +697,8 @@ export function GameTableView({
               )}
 
               <button
-                type="button"
+                type="submit"
                 disabled={busy || player.chips < table.minStake}
-                onClick={handlePlayPrimary}
                 className="h-12 w-full rounded-lg ah-btn-primary px-5 text-sm font-semibold disabled:opacity-50 cursor-pointer"
               >
                 {busy
@@ -628,7 +713,7 @@ export function GameTableView({
                           ? `Roll Two Dice (${diceChoice === 'low' ? 'Low' : 'High'})`
                           : 'Draw First Card'}
               </button>
-            </div>
+            </form>
           )}
         </div>
 

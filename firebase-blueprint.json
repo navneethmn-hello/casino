@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Public player profile and chip balance mirrored for Firebase-authenticated clients.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chips": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "chips", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Owner-only private metadata isolated from public profiles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "StandingEntry": {
+      "title": "StandingEntry",
+      "description": "Public leaderboard standing for a registered Afterhours player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chips": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "chips", "updatedAt"]
+    },
+    "CasinoTable": {
+      "title": "CasinoTable",
+      "description": "Shared fest casino table configuration and capacity.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "gameType": { "type": "string", "enum": ["blackjack", "roulette", "dice_duel", "hi_lo"] },
+        "capacity": { "type": "integer" },
+        "minStake": { "type": "integer" },
+        "isSeeded": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByUsername": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "gameType", "capacity", "minStake", "isSeeded", "createdByUid", "createdByUsername", "createdAt", "updatedAt"]
+    },
+    "TableSeat": {
+      "title": "TableSeat",
+      "description": "Seat occupancy subcollection entry bound to a parent table.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "lastHeartbeatAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "joinedAt", "lastHeartbeatAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Owner-scoped player account summary."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Owner-only PII record isolated from public reads."
+    },
+    "/standings/{standingId}": {
+      "schema": { "$ref": "#/entities/StandingEntry" },
+      "description": "Live leaderboard standings ranked by chip balance."
+    },
+    "/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/CasinoTable" },
+      "description": "Shared public and custom casino tables."
+    },
+    "/tables/{tableId}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/TableSeat" },
+      "description": "Bounded seat occupancy records inside a table."
+    }
+  }
+}

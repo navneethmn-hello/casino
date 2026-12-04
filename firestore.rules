@@ -1,0 +1,217 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidHandle(val) {
+      return val is string && val.size() >= 2 && val.size() <= 24 && val.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserPublic(data) {
+      return data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && isValidHandle(data.username)
+        && data.chips is int
+        && data.chips >= 0
+        && data.chips <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStanding(data) {
+      return data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && isValidHandle(data.username)
+        && data.chips is int
+        && data.chips >= 0
+        && data.chips <= 100000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTable(data) {
+      return data.name is string
+        && data.name.size() >= 2 && data.name.size() <= 48
+        && data.gameType is string
+        && data.gameType in ['blackjack', 'roulette', 'dice_duel', 'hi_lo']
+        && data.capacity is int
+        && data.capacity >= 2 && data.capacity <= 8
+        && data.minStake is int
+        && data.minStake in [10, 25, 50]
+        && data.isSeeded is bool
+        && data.createdByUid is string
+        && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdByUid == request.auth.uid
+        && isValidHandle(data.createdByUsername)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeat(data) {
+      return data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && isValidHandle(data.username)
+        && data.joinedAt is timestamp
+        && data.lastHeartbeatAt is timestamp;
+    }
+
+    // Boot connectivity probe used by testConnection()
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+    }
+
+    // Owner-scoped public summary
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserPublic(incoming())
+        && incoming().keys().hasAll(['uid', 'username', 'chips', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'username', 'chips', 'createdAt', 'updatedAt'])
+        && incoming().chips == 1000
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserPublic(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['chips', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      // Isolated PII subcollection
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && request.auth.uid == userId
+          && isValidUserPrivate(incoming())
+          && incoming().keys().hasAll(['uid', 'email', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'email', 'createdAt'])
+          && incoming().createdAt == request.time;
+      }
+    }
+
+    // Public leaderboard standings (non-PII, verified owner writes)
+    match /standings/{standingId} {
+      allow get: if isSignedIn() && isValidId(standingId);
+      allow list: if isSignedIn()
+        && resource.data.chips is int
+        && resource.data.chips >= 0;
+      allow create: if isVerifiedUser()
+        && isValidId(standingId)
+        && standingId == request.auth.uid
+        && isValidStanding(incoming())
+        && incoming().keys().hasAll(['uid', 'username', 'chips', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'username', 'chips', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(standingId)
+        && standingId == request.auth.uid
+        && isValidStanding(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['chips', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().updatedAt == request.time;
+    }
+
+    // Shared casino tables and bounded seats subcollection
+    match /tables/{tableId} {
+      allow get: if isSignedIn() && isValidId(tableId);
+      allow list: if isSignedIn()
+        && resource.data.capacity is int
+        && resource.data.capacity >= 2
+        && resource.data.capacity <= 8;
+      allow create: if isVerifiedUser()
+        && isValidId(tableId)
+        && isValidTable(incoming())
+        && incoming().keys().hasAll(['name', 'gameType', 'capacity', 'minStake', 'isSeeded', 'createdByUid', 'createdByUsername', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['name', 'gameType', 'capacity', 'minStake', 'isSeeded', 'createdByUid', 'createdByUsername', 'createdAt', 'updatedAt'])
+        && incoming().isSeeded == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(tableId)
+        && isValidTable(incoming())
+        && existing().createdByUid == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      match /seats/{seatId} {
+        allow get: if isSignedIn()
+          && isValidId(tableId)
+          && isValidId(seatId)
+          && exists(/databases/$(database)/documents/tables/$(tableId));
+        allow list: if isSignedIn()
+          && resource.data.uid is string
+          && resource.data.uid.size() >= 1;
+        allow create: if isVerifiedUser()
+          && isValidId(tableId)
+          && isValidId(seatId)
+          && seatId == request.auth.uid
+          && isValidSeat(incoming())
+          && incoming().keys().hasAll(['uid', 'username', 'joinedAt', 'lastHeartbeatAt'])
+          && incoming().keys().hasOnly(['uid', 'username', 'joinedAt', 'lastHeartbeatAt'])
+          && incoming().joinedAt == request.time
+          && incoming().lastHeartbeatAt == request.time
+          && exists(/databases/$(database)/documents/tables/$(tableId));
+        allow update: if isVerifiedUser()
+          && isValidId(tableId)
+          && isValidId(seatId)
+          && seatId == request.auth.uid
+          && isValidSeat(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['lastHeartbeatAt'])
+          && incoming().uid == existing().uid
+          && incoming().username == existing().username
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().lastHeartbeatAt == request.time
+          && exists(/databases/$(database)/documents/tables/$(tableId));
+        allow delete: if isVerifiedUser()
+          && isValidId(tableId)
+          && isValidId(seatId)
+          && seatId == request.auth.uid
+          && exists(/databases/$(database)/documents/tables/$(tableId));
+      }
+    }
+  }
+}

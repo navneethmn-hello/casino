@@ -1,0 +1,6 @@
+{
+  "name": "Afterhours — Fest Casino Night",
+  "description": "Play-money college fest casino lobby with Blackjack, Roulette, Dice Duel, Hi-Lo, live shared tables, and Pip the floor manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

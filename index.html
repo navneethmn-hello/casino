@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Afterhours — Fest Casino Night</title>
+    <meta name="description" content="Play-money college fest casino lobby with Blackjack, Roulette, Dice Duel, Hi-Lo, live shared tables, and Pip the floor manager." />
+    <meta property="og:title" content="Afterhours — Fest Casino Night" />
+    <meta property="og:description" content="Play-money college fest casino lobby with Blackjack, Roulette, Dice Duel, Hi-Lo, live shared tables, and Pip the floor manager." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('ah_era_v1');
+          var valid = saved === '1999' || saved === '2010' || saved === '2077' || saved === 'now';
+          document.documentElement.setAttribute('data-era', valid ? saved : 'now');
+        } catch (e) {
+          document.documentElement.setAttribute('data-era', 'now');
+        }
+      })();
+    </script>
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
